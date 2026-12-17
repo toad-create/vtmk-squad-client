@@ -1,0 +1,130 @@
+// Hungarian, English and German. Keys are used as t('key', {var: value}).
+const D = {
+  hu: {
+    app_name: 'VTMK SQUAD',
+    server: 'Szerver', server_hint: 'pl. 192.168.1.10:8080 vagy https://speak.pelda.hu', login_name: 'Név vagy e-mail', email: 'E-mail', name: 'Név', password: 'Jelszó',
+    invite_code: 'Meghívókód (ha kell)', remember: 'Bejelentkezve maradok', sign_in: 'Belépés', register: 'Regisztráció', create_account: 'Fiók létrehozása',
+    no_account: 'Még nincs fiókod?', have_account: 'Már van fiókod?', connecting: 'Csatlakozás…', server_unreachable: 'A szerver nem érhető el. Ellenőrizd a címet.',
+    bad_credentials: 'Hibás név vagy jelszó.', name_taken: 'Ez a név már foglalt.', email_taken: 'Ez az e-mail-cím már regisztrálva van.', invalid_email: 'Adj meg érvényes e-mail-címet.',
+    registration_closed: 'A regisztráció le van zárva ezen a szerveren.', invite_required: 'Érvényes meghívókód kell.', too_many_attempts: 'Túl sok sikertelen próbálkozás, próbáld később.',
+    license_user_limit: 'A szerver licence nem engedi több felhasználó felvételét.', forbidden: 'Ehhez nincs jogosultságod.', file_too_large: 'A fájl túl nagy.',
+    room_locked: 'Hibás szobajelszó.', room_full: 'A szoba megtelt.', account_disabled: 'Ez a fiók le van tiltva.',
+    locked_title: 'A szerver licence nem érvényes', locked_text: 'A szerver addig nem használható, amíg a tulajdonos érvényes licenckulcsot nem ad meg.',
+    license_key: 'Licenckulcs', activate: 'Aktiválás', activated: 'A licenc aktiválva.', not_activated: 'A kulcsot a szerver nem fogadta el: {state}', owner_login: 'Tulajdonos neve vagy e-mailje', retry: 'Újrapróbálás',
+    trial: 'Próbaidő', trial_until: 'Próbaidő vége: {date}', license_full: 'Licenc érvényes', license_holder: 'Licenctulajdonos: {holder}', offline_lease: 'offline bérlet',
+    rooms: 'Szobák', members: 'Tagok', online: 'Online', offline: 'Offline', no_rooms: 'Nincs szoba', new_room: 'Új szoba', edit_room: 'Szoba szerkesztése', delete_room: 'Szoba törlése',
+    room_name: 'Szoba neve', topic: 'Téma', parent_room: 'Fölérendelt szoba', none: '(nincs)', room_password: 'Szobajelszó (üresen: nincs)', max_users: 'Létszámkorlát (0: nincs)', save: 'Mentés', cancel: 'Mégse', delete: 'Törlés', close: 'Bezárás', ok: 'Rendben',
+    confirm_delete_room: 'Biztosan törlöd a(z) „{name}” szobát és az üzeneteit?', password_for_room: 'Jelszó a(z) „{name}” szobához', join: 'Belépés',
+    join_voice: 'Belépés a hangszobába', leave_voice: 'Kilépés', message_in: 'Üzenet ide: {name}', message_to: 'Üzenet neki: {name}', send: 'Küldés', attach: 'Fájl vagy kép csatolása',
+    paste_hint: 'Ctrl+V: kép beillesztése', drop_here: 'Engedd el a fájlt a küldéshez', no_messages: 'Még nincs üzenet. Írj valamit!', load_older: 'Régebbi üzenetek',
+    sending: 'Küldés…', send_failed: 'Nem sikerült elküldeni', delete_message: 'Üzenet törlése', download: 'Letöltés', open_image: 'Megnyitás', today: 'Ma', yesterday: 'Tegnap',
+    dm_with: 'Privát: {name}', back_to_room: 'Vissza a szobához', unread: 'olvasatlan',
+    mic: 'Mikrofon', mic_on: 'Mikrofon be', mic_off: 'Mikrofon ki', sound: 'Hang', sound_off: 'Hangok némítva', sound_on: 'Hangok be', ptt: 'Nyomd és beszélj', ptt_key: 'Beszéd gomb', press_key: 'Nyomj meg egy billentyűt…',
+    mode_voice: 'Hangaktiválás', mode_ptt: 'Nyomd és beszélj', input_mode: 'Beszédmód', share_screen: 'Képernyő megosztása', stop_screen: 'Képernyőmegosztás leállítása', camera_on: 'Kamera bekapcsolása', camera_off: 'Kamera kikapcsolása',
+    choose_screen: 'Mit osztasz meg?', screens: 'Képernyők', windows: 'Ablakok', share_audio: 'Rendszerhang megosztása is', start_share: 'Megosztás indítása', no_sources: 'Nem található megosztható képernyő.',
+    you_share_screen: 'Te osztod a képernyőt', you_share_camera: 'Kamera', screen_of: '{name} képernyője', camera_of: '{name} kamerája', fullscreen: 'Teljes képernyő',
+    speaking: 'beszél', muted: 'némítva', deafened: 'süketítve', not_allowed_publish: 'Ehhez nincs jogod ebben a szerepkörben.', voice_error: 'A hangkapcsolat nem jött létre: {msg}', voice_connected: 'Hangszoba: {name}',
+    ping: 'Ping', loss: 'Csomagvesztés', codec: 'Kodek', quality: 'Kapcsolat', quality_excellent: 'kiváló', quality_good: 'jó', quality_poor: 'gyenge', quality_lost: 'megszakadt',
+    online_count: 'Online: {n}/{total}', uptime: 'Üzemidő {t}', version: 'Verzió {v}', reconnecting: 'Újracsatlakozás…', connected: 'Kapcsolódva',
+    settings: 'Beállítások', language: 'Nyelv', input_device: 'Mikrofon', output_device: 'Hangszóró', camera_device: 'Kamera', default_device: 'Alapértelmezett', output_volume: 'Többiek hangereje', echo_cancel: 'Visszhangszűrés', noise_suppress: 'Zajcsökkentés', auto_gain: 'Automatikus hangerő',
+    notifications: 'Értesítések', ptt_note: 'A beszéd gomb csak akkor működik, ha az ablak aktív.', sign_out: 'Kijelentkezés', change_password: 'Jelszó módosítása', old_password: 'Jelenlegi jelszó', new_password: 'Új jelszó', password_changed: 'A jelszó megváltozott.',
+    admin: 'Kezelés', general: 'Általános', roles: 'Szerepkörök', server_name: 'Szerver neve', welcome: 'Üdvözlő üzenet', registration: 'Regisztráció', reg_open: 'Nyitott', reg_closed: 'Zárt', license: 'Licenc',
+    users: 'Felhasználók', add_user: 'Felhasználó felvétele', role: 'Szerepkör', disable: 'Letiltás', enable: 'Engedélyezés', reset_password: 'Új jelszó', kick: 'Kidobás a hangszobából', send_message: 'Üzenet küldése', disabled_reason: 'Ok (nem kötelező)',
+    new_role: 'Új szerepkör', color: 'Szín', position: 'Rangsor (0–99)', permissions: 'Jogosultságok', confirm_delete_user: 'Biztosan törlöd ezt a felhasználót: {name}?', confirm_delete_role: 'Biztosan törlöd a(z) „{name}” szerepkört?',
+    kicked_by: '{by} kidobott a hangszobából.', banned: 'A fiókodat letiltották vagy törölték.', session_expired: 'A munkamenet lejárt, jelentkezz be újra.', saved: 'Mentve.', error: 'Hiba', copy: 'Másolás',
+    'perm.manage_server': 'Szerver kezelése', 'perm.manage_rooms': 'Szobák kezelése', 'perm.manage_roles': 'Szerepkörök kezelése', 'perm.manage_users': 'Felhasználók kezelése', 'perm.kick_voice': 'Kidobás a hangszobából',
+    'perm.delete_messages': 'Üzenetek törlése', 'perm.send_messages': 'Üzenetírás', 'perm.send_files': 'Fájlküldés', 'perm.speak': 'Beszéd', 'perm.video': 'Kamera', 'perm.screen_share': 'Képernyőmegosztás',
+    'role.Owner': 'Tulajdonos', 'role.Admin': 'Admin', 'role.Moderator': 'Moderátor', 'role.Member': 'Tag',
+  },
+  en: {
+    app_name: 'VTMK SQUAD',
+    server: 'Server', server_hint: 'e.g. 192.168.1.10:8080 or https://speak.example.com', login_name: 'Name or e-mail', email: 'E-mail', name: 'Name', password: 'Password',
+    invite_code: 'Invite code (if required)', remember: 'Keep me signed in', sign_in: 'Sign in', register: 'Register', create_account: 'Create account',
+    no_account: 'No account yet?', have_account: 'Already have an account?', connecting: 'Connecting…', server_unreachable: 'The server cannot be reached. Check the address.',
+    bad_credentials: 'Wrong name or password.', name_taken: 'This name is already taken.', email_taken: 'This e-mail address is already registered.', invalid_email: 'Enter a valid e-mail address.',
+    registration_closed: 'Registration is closed on this server.', invite_required: 'A valid invite code is required.', too_many_attempts: 'Too many failed attempts, try again later.',
+    license_user_limit: 'The license of this server does not allow more users.', forbidden: 'You do not have permission for this.', file_too_large: 'The file is too large.',
+    room_locked: 'Wrong room password.', room_full: 'The room is full.', account_disabled: 'This account has been disabled.',
+    locked_title: 'The server license is not valid', locked_text: 'The server cannot be used until the owner enters a valid license key.',
+    license_key: 'License key', activate: 'Activate', activated: 'License activated.', not_activated: 'The server did not accept the key: {state}', owner_login: 'Owner name or e-mail', retry: 'Retry',
+    trial: 'Trial', trial_until: 'Trial ends: {date}', license_full: 'License valid', license_holder: 'Licensed to: {holder}', offline_lease: 'offline lease',
+    rooms: 'Rooms', members: 'Members', online: 'Online', offline: 'Offline', no_rooms: 'No rooms', new_room: 'New room', edit_room: 'Edit room', delete_room: 'Delete room',
+    room_name: 'Room name', topic: 'Topic', parent_room: 'Parent room', none: '(none)', room_password: 'Room password (empty: none)', max_users: 'User limit (0: none)', save: 'Save', cancel: 'Cancel', delete: 'Delete', close: 'Close', ok: 'OK',
+    confirm_delete_room: 'Delete the room "{name}" and its messages?', password_for_room: 'Password for "{name}"', join: 'Join',
+    join_voice: 'Join voice room', leave_voice: 'Leave', message_in: 'Message {name}', message_to: 'Message {name}', send: 'Send', attach: 'Attach a file or image',
+    paste_hint: 'Ctrl+V: paste an image', drop_here: 'Drop the file to send it', no_messages: 'No messages yet. Say something!', load_older: 'Older messages',
+    sending: 'Sending…', send_failed: 'Could not send', delete_message: 'Delete message', download: 'Download', open_image: 'Open', today: 'Today', yesterday: 'Yesterday',
+    dm_with: 'Private: {name}', back_to_room: 'Back to the room', unread: 'unread',
+    mic: 'Microphone', mic_on: 'Microphone on', mic_off: 'Microphone off', sound: 'Sound', sound_off: 'Sound muted', sound_on: 'Sound on', ptt: 'Push to talk', ptt_key: 'Talk key', press_key: 'Press a key…',
+    mode_voice: 'Voice activity', mode_ptt: 'Push to talk', input_mode: 'Input mode', share_screen: 'Share screen', stop_screen: 'Stop sharing screen', camera_on: 'Turn camera on', camera_off: 'Turn camera off',
+    choose_screen: 'What do you want to share?', screens: 'Screens', windows: 'Windows', share_audio: 'Also share system audio', start_share: 'Start sharing', no_sources: 'No screen to share was found.',
+    you_share_screen: 'You are sharing your screen', you_share_camera: 'Camera', screen_of: "{name}'s screen", camera_of: "{name}'s camera", fullscreen: 'Full screen',
+    speaking: 'speaking', muted: 'muted', deafened: 'deafened', not_allowed_publish: 'Your role does not allow this.', voice_error: 'The voice connection failed: {msg}', voice_connected: 'Voice room: {name}',
+    ping: 'Ping', loss: 'Packet loss', codec: 'Codec', quality: 'Connection', quality_excellent: 'excellent', quality_good: 'good', quality_poor: 'poor', quality_lost: 'lost',
+    online_count: 'Online: {n}/{total}', uptime: 'Uptime {t}', version: 'Version {v}', reconnecting: 'Reconnecting…', connected: 'Connected',
+    settings: 'Settings', language: 'Language', input_device: 'Microphone', output_device: 'Speaker', camera_device: 'Camera', default_device: 'Default', output_volume: 'Volume of others', echo_cancel: 'Echo cancellation', noise_suppress: 'Noise suppression', auto_gain: 'Automatic gain',
+    notifications: 'Notifications', ptt_note: 'The talk key only works while the window is focused.', sign_out: 'Sign out', change_password: 'Change password', old_password: 'Current password', new_password: 'New password', password_changed: 'Password changed.',
+    admin: 'Manage', general: 'General', roles: 'Roles', server_name: 'Server name', welcome: 'Welcome message', registration: 'Registration', reg_open: 'Open', reg_closed: 'Closed', license: 'License',
+    users: 'Users', add_user: 'Add user', role: 'Role', disable: 'Disable', enable: 'Enable', reset_password: 'New password', kick: 'Kick from voice room', send_message: 'Send message', disabled_reason: 'Reason (optional)',
+    new_role: 'New role', color: 'Color', position: 'Rank (0–99)', permissions: 'Permissions', confirm_delete_user: 'Delete this user: {name}?', confirm_delete_role: 'Delete the role "{name}"?',
+    kicked_by: '{by} removed you from the voice room.', banned: 'Your account was disabled or deleted.', session_expired: 'Your session expired, please sign in again.', saved: 'Saved.', error: 'Error', copy: 'Copy',
+    'perm.manage_server': 'Manage server', 'perm.manage_rooms': 'Manage rooms', 'perm.manage_roles': 'Manage roles', 'perm.manage_users': 'Manage users', 'perm.kick_voice': 'Kick from voice room',
+    'perm.delete_messages': 'Delete messages', 'perm.send_messages': 'Write messages', 'perm.send_files': 'Send files', 'perm.speak': 'Speak', 'perm.video': 'Camera', 'perm.screen_share': 'Screen sharing',
+    'role.Owner': 'Owner', 'role.Admin': 'Admin', 'role.Moderator': 'Moderator', 'role.Member': 'Member',
+  },
+  de: {
+    app_name: 'VTMK SQUAD',
+    server: 'Server', server_hint: 'z. B. 192.168.1.10:8080 oder https://speak.beispiel.de', login_name: 'Name oder E-Mail', email: 'E-Mail', name: 'Name', password: 'Passwort',
+    invite_code: 'Einladungscode (falls nötig)', remember: 'Angemeldet bleiben', sign_in: 'Anmelden', register: 'Registrieren', create_account: 'Konto erstellen',
+    no_account: 'Noch kein Konto?', have_account: 'Schon ein Konto?', connecting: 'Verbinde…', server_unreachable: 'Der Server ist nicht erreichbar. Prüfe die Adresse.',
+    bad_credentials: 'Falscher Name oder falsches Passwort.', name_taken: 'Dieser Name ist bereits vergeben.', email_taken: 'Diese E-Mail-Adresse ist bereits registriert.', invalid_email: 'Gib eine gültige E-Mail-Adresse ein.',
+    registration_closed: 'Die Registrierung ist auf diesem Server geschlossen.', invite_required: 'Ein gültiger Einladungscode ist nötig.', too_many_attempts: 'Zu viele Fehlversuche, versuche es später erneut.',
+    license_user_limit: 'Die Lizenz dieses Servers erlaubt keine weiteren Benutzer.', forbidden: 'Dafür fehlt dir die Berechtigung.', file_too_large: 'Die Datei ist zu groß.',
+    room_locked: 'Falsches Raumpasswort.', room_full: 'Der Raum ist voll.', account_disabled: 'Dieses Konto wurde gesperrt.',
+    locked_title: 'Die Serverlizenz ist nicht gültig', locked_text: 'Der Server ist erst wieder nutzbar, wenn der Besitzer einen gültigen Lizenzschlüssel eingibt.',
+    license_key: 'Lizenzschlüssel', activate: 'Aktivieren', activated: 'Lizenz aktiviert.', not_activated: 'Der Server hat den Schlüssel nicht akzeptiert: {state}', owner_login: 'Name oder E-Mail des Besitzers', retry: 'Erneut versuchen',
+    trial: 'Testzeit', trial_until: 'Testzeit endet: {date}', license_full: 'Lizenz gültig', license_holder: 'Lizenziert für: {holder}', offline_lease: 'Offline-Lease',
+    rooms: 'Räume', members: 'Mitglieder', online: 'Online', offline: 'Offline', no_rooms: 'Keine Räume', new_room: 'Neuer Raum', edit_room: 'Raum bearbeiten', delete_room: 'Raum löschen',
+    room_name: 'Raumname', topic: 'Thema', parent_room: 'Übergeordneter Raum', none: '(keiner)', room_password: 'Raumpasswort (leer: keins)', max_users: 'Benutzerlimit (0: keins)', save: 'Speichern', cancel: 'Abbrechen', delete: 'Löschen', close: 'Schließen', ok: 'OK',
+    confirm_delete_room: 'Raum „{name}“ und seine Nachrichten löschen?', password_for_room: 'Passwort für „{name}“', join: 'Beitreten',
+    join_voice: 'Sprachraum betreten', leave_voice: 'Verlassen', message_in: 'Nachricht an {name}', message_to: 'Nachricht an {name}', send: 'Senden', attach: 'Datei oder Bild anhängen',
+    paste_hint: 'Strg+V: Bild einfügen', drop_here: 'Datei loslassen, um sie zu senden', no_messages: 'Noch keine Nachrichten. Schreib etwas!', load_older: 'Ältere Nachrichten',
+    sending: 'Sende…', send_failed: 'Senden fehlgeschlagen', delete_message: 'Nachricht löschen', download: 'Herunterladen', open_image: 'Öffnen', today: 'Heute', yesterday: 'Gestern',
+    dm_with: 'Privat: {name}', back_to_room: 'Zurück zum Raum', unread: 'ungelesen',
+    mic: 'Mikrofon', mic_on: 'Mikrofon an', mic_off: 'Mikrofon aus', sound: 'Ton', sound_off: 'Ton stumm', sound_on: 'Ton an', ptt: 'Push-to-Talk', ptt_key: 'Sprechtaste', press_key: 'Taste drücken…',
+    mode_voice: 'Sprachaktivierung', mode_ptt: 'Push-to-Talk', input_mode: 'Eingabemodus', share_screen: 'Bildschirm teilen', stop_screen: 'Bildschirmfreigabe beenden', camera_on: 'Kamera einschalten', camera_off: 'Kamera ausschalten',
+    choose_screen: 'Was möchtest du teilen?', screens: 'Bildschirme', windows: 'Fenster', share_audio: 'Auch Systemton teilen', start_share: 'Freigabe starten', no_sources: 'Kein teilbarer Bildschirm gefunden.',
+    you_share_screen: 'Du teilst deinen Bildschirm', you_share_camera: 'Kamera', screen_of: 'Bildschirm von {name}', camera_of: 'Kamera von {name}', fullscreen: 'Vollbild',
+    speaking: 'spricht', muted: 'stumm', deafened: 'taub', not_allowed_publish: 'Deine Rolle erlaubt das nicht.', voice_error: 'Die Sprachverbindung ist fehlgeschlagen: {msg}', voice_connected: 'Sprachraum: {name}',
+    ping: 'Ping', loss: 'Paketverlust', codec: 'Codec', quality: 'Verbindung', quality_excellent: 'ausgezeichnet', quality_good: 'gut', quality_poor: 'schwach', quality_lost: 'unterbrochen',
+    online_count: 'Online: {n}/{total}', uptime: 'Laufzeit {t}', version: 'Version {v}', reconnecting: 'Verbinde neu…', connected: 'Verbunden',
+    settings: 'Einstellungen', language: 'Sprache', input_device: 'Mikrofon', output_device: 'Lautsprecher', camera_device: 'Kamera', default_device: 'Standard', output_volume: 'Lautstärke der anderen', echo_cancel: 'Echounterdrückung', noise_suppress: 'Rauschunterdrückung', auto_gain: 'Automatische Lautstärke',
+    notifications: 'Benachrichtigungen', ptt_note: 'Die Sprechtaste funktioniert nur bei aktivem Fenster.', sign_out: 'Abmelden', change_password: 'Passwort ändern', old_password: 'Aktuelles Passwort', new_password: 'Neues Passwort', password_changed: 'Passwort geändert.',
+    admin: 'Verwalten', general: 'Allgemein', roles: 'Rollen', server_name: 'Servername', welcome: 'Willkommensnachricht', registration: 'Registrierung', reg_open: 'Offen', reg_closed: 'Geschlossen', license: 'Lizenz',
+    users: 'Benutzer', add_user: 'Benutzer anlegen', role: 'Rolle', disable: 'Sperren', enable: 'Entsperren', reset_password: 'Neues Passwort', kick: 'Aus dem Sprachraum werfen', send_message: 'Nachricht senden', disabled_reason: 'Grund (optional)',
+    new_role: 'Neue Rolle', color: 'Farbe', position: 'Rang (0–99)', permissions: 'Berechtigungen', confirm_delete_user: 'Diesen Benutzer löschen: {name}?', confirm_delete_role: 'Die Rolle „{name}“ löschen?',
+    kicked_by: '{by} hat dich aus dem Sprachraum geworfen.', banned: 'Dein Konto wurde gesperrt oder gelöscht.', session_expired: 'Die Sitzung ist abgelaufen, bitte melde dich neu an.', saved: 'Gespeichert.', error: 'Fehler', copy: 'Kopieren',
+    'perm.manage_server': 'Server verwalten', 'perm.manage_rooms': 'Räume verwalten', 'perm.manage_roles': 'Rollen verwalten', 'perm.manage_users': 'Benutzer verwalten', 'perm.kick_voice': 'Aus dem Sprachraum werfen',
+    'perm.delete_messages': 'Nachrichten löschen', 'perm.send_messages': 'Nachrichten schreiben', 'perm.send_files': 'Dateien senden', 'perm.speak': 'Sprechen', 'perm.video': 'Kamera', 'perm.screen_share': 'Bildschirmfreigabe',
+    'role.Owner': 'Besitzer', 'role.Admin': 'Admin', 'role.Moderator': 'Moderator', 'role.Member': 'Mitglied',
+  },
+};
+
+export const LANGS = { hu: 'Magyar', en: 'English', de: 'Deutsch' };
+let lang = 'hu';
+
+export function detectLang() {
+  const saved = (typeof localStorage !== 'undefined' && localStorage.getItem('vtmk.lang')) || '';
+  if (saved in D) return saved;
+  const nav = (typeof navigator !== 'undefined' ? navigator.language : 'hu').slice(0, 2).toLowerCase();
+  return nav in D ? nav : 'en';
+}
+export function setLang(l) { if (l in D) { lang = l; try { localStorage.setItem('vtmk.lang', l); } catch {} document.documentElement.lang = l; } }
+export function getLang() { return lang; }
+export function t(key, vars) {
+  let s = D[lang]?.[key] ?? D.en[key] ?? key;
+  if (vars) for (const k of Object.keys(vars)) s = s.split(`{${k}}`).join(String(vars[k]));
+  return s;
+}
+export function roleLabel(name) { const k = `role.${name}`; return D[lang]?.[k] ?? name; }
+export const _dictionaries = D;

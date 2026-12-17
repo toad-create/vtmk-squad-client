@@ -1,0 +1,50 @@
+{
+  "name": "vtmk-squad-client",
+  "version": "0.1.0",
+  "description": "VTMK SQUAD desktop client",
+  "author": "VTMK",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "test": "node build.mjs && node tests/e2e.mjs",
+    "dist": "node build.mjs && electron-builder --win --publish never",
+    "test:electron": "node build.mjs && xvfb-run -a node tests/electron-smoke.mjs"
+  },
+  "dependencies": {
+    "livekit-client": "^2.5.0"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.0"
+  },
+  "build": {
+    "appId": "hu.vtmk.squad",
+    "productName": "VTMK SQUAD",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "dist/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "VTMK-SPEAK-${version}-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    }
+  },
+  "type": "module"
+}
