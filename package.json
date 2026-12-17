@@ -37,13 +37,16 @@
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png",
-      "artifactName": "VTMK-SPEAK-${version}-${target}.${ext}"
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "VTMK-SQUAD-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "VTMK-SQUAD-Portable-${version}.${ext}"
     }
   },
   "type": "module"
