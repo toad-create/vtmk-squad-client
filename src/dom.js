@@ -41,6 +41,7 @@ const ICONS = {
   'video-off': '<path d="m22 8-6 4 6 4V8Z"/><rect width="14" height="12" x="2" y="6" rx="2"/><line x1="2" x2="22" y1="2" y2="22"/>',
   sliders: '<line x1="4" x2="20" y1="7" y2="7"/><line x1="4" x2="20" y1="17" y2="17"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/>',
   paperclip: '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
   send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
   x: '<line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/>',
@@ -120,7 +121,7 @@ export function promptBox(title, label, { type = 'text', value = '', okLabel } =
 export function menu(x, y, items) {
   document.querySelectorAll('.ctxmenu').forEach((m) => m.remove());
   const el = h('div.ctxmenu', null, items.filter(Boolean).map((it) => it === '-' ? h('div.sep') :
-    h('button', { class: it.danger ? 'danger' : '', onclick: () => { el.remove(); it.run(); } }, it.label)));
+    it.node ? it.node : h('button', { class: it.danger ? 'danger' : '', onclick: () => { el.remove(); it.run(); } }, it.label)));
   document.body.append(el);
   const r = el.getBoundingClientRect();
   el.style.left = `${Math.min(x, innerWidth - r.width - 6)}px`;

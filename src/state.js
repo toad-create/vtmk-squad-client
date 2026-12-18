@@ -5,7 +5,7 @@ export const api = new Api();
 export const vtmk = (typeof window !== 'undefined' && window.vtmk) || {};
 
 const DEFAULTS = { mode: 'voice', pttKey: 'F2', inputDeviceId: '', outputDeviceId: '', cameraDeviceId: '', volume: 1,
-  echoCancellation: true, noiseSuppression: true, autoGainControl: true, notifications: true, server: '', login: '' };
+  userVolumes: {}, echoCancellation: true, noiseSuppression: true, autoGainControl: true, notifications: true, server: '', login: '' };
 
 function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('vtmk.settings') || '{}') }; } catch { return { ...DEFAULTS }; }

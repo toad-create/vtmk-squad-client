@@ -7,7 +7,7 @@ export class Voice {
   /** cb: {speakers(Set<number>), tiles(Array), quality(string), disconnected(reason), error(msg)} */
   constructor(cb) {
     this.cb = cb; this.room = null; this.roomId = null;
-    this.tiles = []; this.volume = 1; this.deafened = false;
+    this.tiles = []; this.volume = 1; this.deafened = false; this.userVol = {};
     this.audioBox = document.createElement('div'); this.audioBox.style.display = 'none'; document.body.append(this.audioBox);
     this.lastStats = null;
   }
@@ -39,7 +39,12 @@ export class Voice {
   }
 
   setDeafen(on) { this.deafened = on; this.audioBox.querySelectorAll('audio,video').forEach((el) => { el.muted = on; }); }
-  setVolume(v) { this.volume = v; this.audioBox.querySelectorAll('audio').forEach((el) => { el.volume = Math.min(1, v); }); }
+  /** Volume of one speaker (0..1), only for this listener. */
+  setUserVolume(userId, v) { this.userVol[userId] = v; this.applyVolumes(); }
+  loadUserVolumes(map) { this.userVol = { ...(map || {}) }; this.applyVolumes(); }
+  applyVolumes() { this.audioBox.querySelectorAll('audio').forEach((el) => { el.volume = this.volumeFor(userIdOf(el.dataset.identity)); }); }
+  volumeFor(userId) { const own = this.userVol[userId]; return Math.max(0, Math.min(1, this.volume) * (own == null ? 1 : own)); }
+  setVolume(v) { this.volume = v; this.applyVolumes(); }
   async setOutput(id) { if (this.room) { try { await this.room.switchActiveDevice('audiooutput', id); } catch { /* ignore */ } } }
   async setInput(id) { if (this.room) { try { await this.room.switchActiveDevice('audioinput', id); } catch { /* ignore */ } } }
 
@@ -61,7 +66,7 @@ export class Voice {
     if (track.kind === Track.Kind.Audio) {
       if (added) {
         const el = track.attach(); el.dataset.identity = participant.identity;
-        el.volume = Math.min(1, this.volume); el.muted = this.deafened;
+        el.volume = this.volumeFor(userIdOf(participant.identity)); el.muted = this.deafened;
         this.audioBox.append(el);
       } else { track.detach().forEach((el) => el.remove()); }
       return;

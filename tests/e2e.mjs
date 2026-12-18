@@ -46,7 +46,13 @@ procs.pop().kill();
 { const p = spawn(join(BIN, 'vtmk-licensed'), ['serve'], { env: { ...env0, VTMK_LICENSED_LISTEN: '127.0.0.1:18100' }, stdio: 'ignore' }); procs.push(p); }
 await new Promise((r) => setTimeout(r, 800));
 start('vtmk-speak-server', { ...process.env, VTMK_VENDOR_PUBLIC: pub, VTMK_LICENSE_URL: 'http://127.0.0.1:18100', VTMK_DATA_DIR: join(tmp, 'cust'), VTMK_LISTEN: '127.0.0.1:18101',
-  VTMK_MEDIA_KEY: 'devkey', VTMK_MEDIA_SECRET: '0123456789abcdef0123456789abcdef', VTMK_MEDIA_URL: 'ws://127.0.0.1:17880' });
+  VTMK_MEDIA_KEY: 'devkey', VTMK_MEDIA_SECRET: '0123456789abcdef0123456789abcdef', VTMK_MEDIA_URL: 'ws://127.0.0.1:17880', VTMK_PREVIEW_ALLOW_PRIVATE: '1' });
+const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+const site = createServer((req, res) => {
+  if (req.url.startsWith('/a.png')) { res.writeHead(200, { 'content-type': 'image/png' }).end(PNG1); return; }
+  if (req.url.startsWith('/page')) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<html><head><title>x</title><meta property="og:title" content="Teszt oldal &amp; co"><meta property="og:description" content="Egy rövid leírás"><meta property="og:image" content="/a.png"></head></html>'); return; }
+  res.writeHead(404).end();
+}).listen(18103);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const web = createServer((req, res) => {
   const p = join(root, 'dist', req.url === '/' ? 'index.html' : req.url.split('?')[0]);
@@ -154,6 +160,58 @@ try {
   await anna.click('.composer .btn.primary');
   await boss.waitForSelector('.filecard:has-text("dropped.txt")', { timeout: 8000 });
 
+  console.log('emoji, link previews');
+  await anna.click('.composer button[title="Emoji"]');
+  await anna.waitForSelector('.emoji-pop');
+  await anna.click('.emoji-pop button >> nth=2');
+  ok((await anna.locator('.composer textarea').inputValue()).length > 0, 'the emoji picker inserts an emoji into the message');
+  await anna.fill('.composer textarea', '');
+  const pics = await boss.locator('.msg img.pic').count();
+  await anna.fill('.composer textarea', 'kep http://127.0.0.1:18103/a.png');
+  await anna.press('.composer textarea', 'Enter');
+  await boss.waitForFunction((n) => document.querySelectorAll('.msg img.pic').length > n, pics, { timeout: 8000 });
+  ok(true, 'a link to a picture shows the picture in the chat');
+  await anna.fill('.composer textarea', 'nezd http://127.0.0.1:18103/page');
+  await anna.press('.composer textarea', 'Enter');
+  await boss.waitForSelector('.lcard .ttl:has-text("Teszt oldal & co")', { timeout: 8000 });
+  ok((await boss.locator('.lcard .dsc').first().innerText()).includes('rövid leírás'), 'a link to a page shows a card with title and description');
+  await boss.waitForFunction(() => { const i = document.querySelector('.lcard img'); return i && i.complete && i.naturalWidth > 0; });
+  ok(true, 'the card shows the page picture');
+  await anna.fill('.composer textarea', 'https://youtu.be/dQw4w9WgXcQ');
+  await anna.press('.composer textarea', 'Enter');
+  await boss.waitForSelector('.lcard .play', { timeout: 8000 });
+  ok(true, 'a YouTube link gets a card with a play thumbnail');
+  await boss.screenshot({ path: join(out, '3-previews.png') });
+
+  console.log('member menu: volume, mute, roles');
+  await boss.click('.urow:has-text("Anna") >> nth=0', { button: 'right' });
+  await boss.waitForSelector('.ctxmenu .volrow input[type=range]');
+  await boss.locator('.ctxmenu .volrow input').evaluate((el) => { el.value = '30'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+  const vols = await boss.evaluate(() => JSON.parse(localStorage.getItem('vtmk.settings')).userVolumes);
+  ok(Object.values(vols).includes(0.3), 'every member can set the volume of another member (saved locally)');
+  ok((await boss.locator('.ctxmenu .volrow .pct').innerText()) === '30%', 'the menu shows the percentage');
+  await boss.mouse.click(5, 5);
+  await boss.click('.urow:has-text("Anna") >> nth=0', { button: 'right' });
+  await boss.click('.ctxmenu button:has-text("Role:"):has-text("Moderator")');
+  await boss.waitForSelector('.urow:has-text("Anna") .rbadge:has-text("Moderator")', { timeout: 8000 });
+  ok(true, 'the owner appoints a member as moderator from the member menu');
+  await anna.waitForSelector('.status:has-text("Anna · Moderator")', { timeout: 8000 });
+  ok(true, 'the appointed member gets the new permissions without signing in again');
+  await boss.click('.urow:has-text("Anna") >> nth=0', { button: 'right' });
+  await boss.click('.ctxmenu button:has-text("Mute for everyone")');
+  await boss.waitForSelector('.urow:has-text("Anna") .flags .sm', { timeout: 8000 });
+  ok(true, 'a moderator mute is visible next to the member');
+  await anna.waitForSelector('.toast:has-text("muted you")', { timeout: 8000 });
+  ok(true, 'the muted member is told about it');
+  await anna.click('.urow:has-text("Boss") >> nth=0', { button: 'right' });
+  ok(await anna.locator('.ctxmenu button:has-text("Mute for everyone")').count() === 0, 'a moderator cannot mute the owner');
+  ok(await anna.locator('.ctxmenu .volrow').count() === 1, 'but can still change the volume of the owner');
+  await anna.mouse.click(5, 5);
+  await boss.click('.urow:has-text("Anna") >> nth=0', { button: 'right' });
+  await boss.click('.ctxmenu button:has-text("Remove mute")');
+  await boss.waitForFunction(() => !document.querySelector('.urow .flags .sm'), null, { timeout: 8000 });
+  ok(true, 'the mute can be removed again');
+
   console.log('private messages');
   await boss.click('.urow:has-text("Anna")');
   ok((await boss.locator('.chat-head h3').innerText()).includes('Anna'), 'clicking a member opens a private chat');
@@ -218,7 +276,7 @@ try {
   failed++; console.log('  FAIL exception: ' + (e && e.stack || e));
   for (const [n, pg] of [['boss', boss], ['anna', anna]]) if (pg) { try { console.log(`--- ${n} sidebar:\n` + (await pg.locator('.side').innerText()) + `\n--- ${n} status: ` + (await pg.locator('.status').innerText())); await pg.screenshot({ path: join(out, `fail-${n}.png`) }); } catch { /* page gone */ } }
 } finally {
-  await browser.close(); web.close(); procs.forEach((p) => p.kill());
+  await browser.close(); web.close(); site.close(); procs.forEach((p) => p.kill());
 }
 function writeFileSyncSafe(p, c) { execFileSync('sh', ['-c', `printf '%s' "$1" > "$2"`, 'x', c, p]); }
 console.log(failed ? `\n${failed} check(s) failed` : '\nall checks passed');

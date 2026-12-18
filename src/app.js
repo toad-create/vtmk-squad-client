@@ -49,7 +49,7 @@ async function joinRoom(room, password) {
       capture: { echoCancellation: S.settings.echoCancellation, noiseSuppression: S.settings.noiseSuppression, autoGainControl: S.settings.autoGainControl },
       inputDeviceId: S.settings.inputDeviceId, outputDeviceId: S.settings.outputDeviceId });
     S.voiceRoom = room.id; S.camera = false; S.screen = false; S.pttHeld = false;
-    voice.setDeafen(S.soundMuted); voice.setVolume(S.settings.volume);
+    voice.setDeafen(S.soundMuted); voice.setVolume(S.settings.volume); voice.loadUserVolumes(S.settings.userVolumes);
     if (!S.micMuted && S.settings.mode === 'voice') await voice.publishMic(true);
     sendState();
     renderAll();
@@ -69,6 +69,7 @@ async function leaveVoice() {
 }
 
 async function toggleMic() {
+  if (selfMuted()) { toast(t('you_are_muted'), 'error'); return; }
   S.micMuted = !S.micMuted;
   if (S.voiceRoom) { if (S.micMuted) await voice.publishMic(false); else if (S.settings.mode === 'voice') await voice.publishMic(true); }
   sendState(); renderTop();
@@ -260,7 +261,12 @@ function onEvent(ev) {
   if (!R) return;
   switch (ev.type) {
     case 'hello': applyState(ev.state); renderAll(); reloadCurrentChat(); break;
-    case 'presence': upsert(S.members, ev.member); renderTree(); renderTop(); renderStatus(); break;
+    case 'presence': {
+      const roleChanged = S.me && ev.member.id === S.me.id && S.me.role_id !== ev.member.role_id;
+      upsert(S.members, ev.member); renderTree(); renderTop(); renderStatus();
+      if (roleChanged) A.refreshState().catch(() => {}); // my own permissions changed (e.g. appointed moderator)
+      break;
+    }
     case 'message': addMessage(ev.message, true); break;
     case 'message_deleted': removeMessage(ev.id); break;
     case 'room': upsert(S.rooms, ev.room); renderTree(); renderChatHead(); break;
@@ -269,6 +275,10 @@ function onEvent(ev) {
     case 'role_deleted': S.roles = S.roles.filter((r) => r.id !== ev.id); renderTree(); break;
     case 'member_removed': S.members = S.members.filter((m) => m.id !== ev.id); renderTree(); break;
     case 'server': S.server = ev.server; serverFetchedAt = Date.now(); renderStatus(); renderTop(); break;
+    case 'server_muted':
+      if (ev.muted) { toast(t('muted_by', { by: ev.by }), 'error'); voice.publishMic(false).catch(() => {}); }
+      else { toast(t('released_by', { by: ev.by }), 'ok'); if (S.voiceRoom && !S.micMuted && S.settings.mode === 'voice') voice.publishMic(true).catch(() => {}); }
+      renderTop(); break;
     case 'kicked': toast(t('kicked_by', { by: ev.by }), 'error'); leaveVoice(); break;
     case 'banned': toast(t('banned'), 'error'); signOut(); break;
     default: break;
@@ -290,7 +300,7 @@ function buildLayout() {
   R.ta.addEventListener('input', () => { R.ta.style.height = 'auto'; R.ta.style.height = `${Math.min(140, R.ta.scrollHeight)}px`; });
   const fileInput = h('input', { type: 'file', multiple: true, style: { display: 'none' }, onchange: (e) => { [...e.target.files].forEach(addPending); e.target.value = ''; } });
   R.composer = h('div.composer', null, h('div.drop', null, t('drop_here')), R.pendBox,
-    h('div.line', null, h('button.icon-btn', { title: t('attach'), onclick: () => fileInput.click() }, icon('paperclip', 20)), fileInput, R.ta,
+    h('div.line', null, h('button.icon-btn', { title: t('attach'), onclick: () => fileInput.click() }, icon('paperclip', 20)), h('button.icon-btn', { title: t('emoji'), onclick: (e) => toggleEmoji(e.currentTarget) }, icon('smile', 20)), fileInput, R.ta,
       h('button.btn.primary', { onclick: sendMessage, title: t('send') }, icon('send', 16))),
     h('div.hint', null, t('paste_hint')));
   R.main = h('div.main', null, R.stage, R.chatHead, R.msgs, R.composer);
@@ -309,7 +319,7 @@ function renderTop() {
   if (!R) return;
   const inVoice = !!S.voiceRoom;
   const modeLabel = S.settings.mode === 'ptt' ? t('ptt') : t('mic');
-  const micOn = !S.micMuted && (S.settings.mode === 'voice' || S.pttHeld);
+  const micOn = !S.micMuted && !selfMuted() && (S.settings.mode === 'voice' || S.pttHeld);
   const ctl = (cls, ico, label, onclick, title, disabled) => h('button', { class: `ctl ${cls}`, onclick, title, disabled: disabled || null }, icon(ico), label);
   const chips = h('div.chips', null,
     h('span.chip', null, icon('wifi', 14), t('ping'), ' ', h('b', null, S.ping == null ? '—' : `${S.ping} ms`)),
@@ -343,15 +353,48 @@ function userRow(m, { inRoom }) {
     oncontextmenu: (e) => { e.preventDefault(); userMenu(e, m); } },
     h('span.av', { style: { background: role?.color && role.name !== 'Member' ? role.color : colorFor(m.name) } }, initial(m.name)),
     h('span.nm', { title: m.name }, m.name), badge(m),
-    h('span.flags', null, m.mic_muted && icon('mic-off', 14), m.sound_muted && icon('headphones-off', 14)));
+    h('span.flags', null, m.server_muted && h('span.sm', { title: t('muted_by_mod') }, icon('mic-off', 14)), m.mic_muted && icon('mic-off', 14), m.sound_muted && icon('headphones-off', 14)));
   return row;
+}
+
+const outranks = (m) => { const r = roleOf(m); return S.me.position >= 100 || !r || r.position < S.me.position; };
+const selfMuted = () => !!(S.me && memberById(S.me.id)?.server_muted);
+
+function volumeItem(m) {
+  const cur = S.settings.userVolumes[m.id] ?? 1;
+  const pct = h('span.pct', null, `${Math.round(cur * 100)}%`);
+  const slider = h('input', { type: 'range', min: 0, max: 100, value: Math.round(cur * 100), oninput: (e) => {
+    const v = Number(e.target.value) / 100;
+    S.settings.userVolumes[m.id] = v; pct.textContent = `${Math.round(v * 100)}%`; voice.setUserVolume(m.id, v); saveSettings();
+  } });
+  return { node: h('div.volrow', null, h('span', null, icon('volume', 14), ' ', t('volume')), slider, pct) };
 }
 
 function userMenu(e, m) {
   const items = [];
-  if (m.id !== S.me.id) items.push({ label: t('send_message'), run: () => openChat({ kind: 'dm', id: m.id }) });
-  if (can('kick_voice') && m.voice_room != null && m.id !== S.me.id) items.push({ label: t('kick'), danger: true, run: () => api.post(`/api/users/${m.id}/kick`).catch((er) => toast(errText(er), 'error')) });
-  if (can('manage_users') && m.id !== S.me.id) items.push('-', { label: t('users'), run: () => openAdmin('users') });
+  const other = m.id !== S.me.id;
+  if (other) items.push({ label: t('send_message'), run: () => openChat({ kind: 'dm', id: m.id }) });
+  if (other) {
+    const quiet = (S.settings.userVolumes[m.id] ?? 1) === 0;
+    items.push('-', volumeItem(m), { label: quiet ? t('unmute_me') : t('mute_me'), run: () => {
+      S.settings.userVolumes[m.id] = quiet ? 1 : 0; voice.setUserVolume(m.id, quiet ? 1 : 0); saveSettings();
+    } });
+  }
+  if (other && can('kick_voice') && outranks(m)) {
+    const fail = (er) => toast(errText(er), 'error');
+    items.push('-', { label: m.server_muted ? t('unmute_all') : t('mute_all'), run: () => api.post(`/api/users/${m.id}/mute`, { muted: !m.server_muted }).catch(fail) });
+    if (m.voice_room != null) items.push({ label: t('kick'), danger: true, run: () => api.post(`/api/users/${m.id}/kick`).catch(fail) });
+  }
+  if (other && can('manage_users') && outranks(m)) {
+    const assignable = S.roles.filter((r) => (r.position < S.me.position || S.me.position >= 100) && r.id !== m.role_id);
+    if (assignable.length) items.push('-');
+    for (const r of assignable.sort((a, b) => b.position - a.position)) {
+      items.push({ label: t('set_role', { role: roleLabel(r.name) }), run: async () => {
+        try { await api.patch(`/api/users/${m.id}`, { role_id: r.id }); toast(t('saved'), 'ok'); } catch (er) { toast(errText(er), 'error'); }
+      } });
+    }
+    items.push('-', { label: t('users'), run: () => openAdmin('users') });
+  }
   if (items.length) menu(e.clientX, e.clientY, items);
 }
 
@@ -521,6 +564,42 @@ function notify(m) {
   vtmk.flash && vtmk.flash();
 }
 
+
+// ---- link previews: pictures and videos are shown directly, other links get a small card (title, text, picture)
+const IMG_RE = /\.(png|jpe?g|gif|webp|avif|bmp)(\?[^#]*)?(#.*)?$/i;
+const VID_RE = /\.(mp4|webm|ogv|mov)(\?[^#]*)?(#.*)?$/i;
+const previews = new Map();
+function youtubeId(href) {
+  try {
+    const u = new URL(href); let id = null;
+    if (u.hostname === 'youtu.be') id = u.pathname.slice(1);
+    else if (/(^|\.)youtube\.com$/.test(u.hostname)) { id = u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1]; }
+    return id && /^[\w-]{6,20}$/.test(id) ? id : null;
+  } catch { return null; }
+}
+function linkPreview(href) {
+  let path = '';
+  try { const u = new URL(href); path = u.pathname + u.search; } catch { return null; }
+  if (IMG_RE.test(path)) { const img = h('img.pic', { src: href, alt: '', loading: 'lazy', onclick: () => lightbox(href) }); img.onerror = () => img.remove(); return img; }
+  if (VID_RE.test(path)) { const v = h('video.vid', { src: href, controls: true, preload: 'metadata' }); v.onerror = () => v.remove(); return v; }
+  const yt = youtubeId(href);
+  const thumb = yt ? `https://i.ytimg.com/vi/${yt}/hqdefault.jpg` : null;
+  const img = h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }); img.onerror = () => img.remove();
+  const site = h('div.site'), title = h('div.ttl'), desc = h('div.dsc');
+  const card = h('a.lcard', { href, target: '_blank', rel: 'noopener noreferrer' }, thumb ? h('div.pic', null, img, h('span.play', null, '▶')) : img, h('div.info', null, site, title, desc));
+  if (thumb) img.src = thumb; else img.style.display = 'none';
+  const fill_ = (p) => {
+    site.textContent = p.site || ''; title.textContent = p.title || ''; desc.textContent = p.description || '';
+    if (p.image && !thumb) { img.referrerPolicy = 'no-referrer'; img.src = p.image; img.style.display = ''; }
+    if (!p.title && !p.description && !p.image && !thumb) card.remove();
+  };
+  if (yt) site.textContent = 'YouTube';
+  let job = previews.get(href);
+  if (!job) { job = api.get(`/api/preview?url=${encodeURIComponent(href)}`).then((r) => r.preview).catch(() => null); previews.set(href, job); }
+  job.then((p) => { if (p) fill_(p); else if (!yt) card.remove(); });
+  return card;
+}
+
 const URL_RE = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])/g;
 function linkify(text) {
   const out = []; let last = 0; let m;
@@ -528,6 +607,31 @@ function linkify(text) {
   while ((m = URL_RE.exec(text))) { if (m.index > last) out.push(text.slice(last, m.index)); out.push(h('a', { href: m[0], target: '_blank', rel: 'noopener noreferrer' }, m[0])); last = m.index + m[0].length; }
   if (last < text.length) out.push(text.slice(last));
   return out;
+}
+
+const EMOJI = [
+  ['😀','😃','😄','😁','😆','😅','🤣','😂','🙂','😉','😊','😇','🥰','😍','🤩','😘','😋','😛','😜','🤪','😎','🤓','🥳','😏','😒','🙄','😬','😮','😲','🥺','😢','😭','😤','😡','🤬','😱','😴','🤔','🤗','🤭','🫡','🫠','😶','😐','🙃','🤤','🥵','🥶','🤯','😵','🤕','🤒','😷'],
+  ['👍','👎','👌','✌️','🤞','🤟','🤘','👏','🙌','🙏','💪','👋','🤝','☝️','👆','👇','👈','👉','🖕','✊','👊','🫶','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','💯','🔥','✨','⭐','💥','💢','💤','🎉','🎊','🏆','🥇'],
+  ['🎮','🕹️','🎧','🎤','🎵','🎶','📷','📹','💻','🖥️','📱','⌨️','🖱️','💡','🔧','⚙️','🔒','🔑','📌','📎','✅','❌','⚠️','❓','❗','➕','➖','▶️','⏸️','🔊','🔇','🔔','📢','⏰','🚀','🛠️'],
+  ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦆','🦉','🐺','🐴','🦄','🐝','🦋','🐢','🐍','🐙','🐬','🐳','🦈','🌵','🌲','🌸','🌞','🌙','⛅','🌈','❄️','🌊'],
+  ['🍎','🍌','🍉','🍇','🍓','🍒','🍑','🥑','🍅','🥕','🌽','🍞','🧀','🍗','🍖','🍔','🍟','🍕','🌭','🌮','🍣','🍜','🍝','🍰','🍩','🍪','🍫','🍿','☕','🍵','🍺','🍻','🥂','🍷','🥃','🧃'],
+];
+let emojiPop = null;
+function toggleEmoji(anchor) {
+  if (emojiPop) { emojiPop.remove(); emojiPop = null; return; }
+  const pick = (ch) => {
+    const ta = R.ta, a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+    ta.value = ta.value.slice(0, a) + ch + ta.value.slice(b);
+    ta.selectionStart = ta.selectionEnd = a + ch.length; ta.focus();
+    ta.dispatchEvent(new Event('input'));
+  };
+  emojiPop = h('div.emoji-pop', null, EMOJI.map((row) => h('div.emoji-row', null, row.map((ch) => h('button', { type: 'button', onclick: () => pick(ch) }, ch)))));
+  document.body.append(emojiPop);
+  const r = anchor.getBoundingClientRect();
+  emojiPop.style.left = `${Math.max(6, Math.min(r.left, innerWidth - emojiPop.offsetWidth - 6))}px`;
+  emojiPop.style.top = `${Math.max(6, r.top - emojiPop.offsetHeight - 8)}px`;
+  const off = (e) => { if (emojiPop && !emojiPop.contains(e.target) && !anchor.contains(e.target)) { emojiPop.remove(); emojiPop = null; removeEventListener('mousedown', off, true); } };
+  setTimeout(() => addEventListener('mousedown', off, true), 0);
 }
 
 function lightbox(src) {
@@ -540,7 +644,12 @@ function messageEl(m) {
   const role = member && roleOf(member);
   const canDelete = m.user_id === S.me.id || (m.room_id != null && can('delete_messages'));
   const body = h('div', { style: { minWidth: 0 } }, h('div.meta', null, h('span.who', { style: { color: role && role.name !== 'Member' ? role.color : undefined } }, m.user_name), h('span.tm', null, fmtTime(m.created_at))));
-  if (m.text) body.append(h('div.txt', null, linkify(m.text)));
+  if (m.text) {
+    body.append(h('div.txt', null, linkify(m.text)));
+    URL_RE.lastIndex = 0;
+    const first = URL_RE.exec(m.text);
+    if (first) { const pv = linkPreview(first[0]); if (pv) body.append(pv); }
+  }
   if (m.file) {
     const url = api.fileUrl(m.file.id);
     if (m.file.mime.startsWith('image/')) body.append(h('img.pic', { src: url, alt: m.file.name, loading: 'lazy', title: m.file.name, onclick: () => lightbox(url) }));
