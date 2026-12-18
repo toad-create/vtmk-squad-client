@@ -242,6 +242,11 @@ async function enterMain() {
   const first = S.rooms.slice().sort((a, b) => a.position - b.position || a.id - b.id)[0];
   renderAll();
   if (first) openChat({ kind: 'room', id: first.id });
+  if (S.settings.autoJoin) {
+    // everybody lands in the first room they may enter, as soon as they have signed in
+    const target = treeOrder().find((r) => !r.has_password && mayEnter(r));
+    if (target) setTimeout(() => { if (R && !S.voiceRoom) joinRoom(target); }, 500);
+  }
   pingNow();
   timers.push(setInterval(pingNow, 5000), setInterval(statsNow, 3000), setInterval(() => R && renderStatus(), 30000));
 }
@@ -278,6 +283,12 @@ function onEvent(ev) {
     case 'role_deleted': S.roles = S.roles.filter((r) => r.id !== ev.id); renderTree(); break;
     case 'member_removed': S.members = S.members.filter((m) => m.id !== ev.id); renderTree(); break;
     case 'server': S.server = ev.server; serverFetchedAt = Date.now(); renderStatus(); renderTop(); break;
+    case 'moved': {
+      const target = roomById(ev.room_id);
+      toast(t('moved_by', { by: ev.by, room: ev.room_name }), 'ok');
+      if (target) { openChat({ kind: 'room', id: target.id }); joinRoom(target); }
+      break;
+    }
     case 'server_muted':
       if (ev.muted) { toast(t('muted_by', { by: ev.by }), 'error'); voice.publishMic(false).catch(() => {}); }
       else { toast(t('released_by', { by: ev.by }), 'ok'); if (S.voiceRoom && !S.micMuted && S.settings.mode === 'voice') voice.publishMic(true).catch(() => {}); }
@@ -399,6 +410,12 @@ function userMenu(e, m) {
     items.push('-', { label: m.server_muted ? t('unmute_all') : t('mute_all'), run: () => api.post(`/api/users/${m.id}/mute`, { muted: !m.server_muted }).catch(fail) });
     if (m.voice_room != null) items.push({ label: t('kick'), danger: true, run: () => api.post(`/api/users/${m.id}/kick`).catch(fail) });
   }
+  if (other && can('move_users') && outranks(m) && S.rooms.length > 1) {
+    items.push('-', { label: t('move_to'), run: () => {
+      const list = treeOrder().map((r) => ({ label: t('move_into', { room: r.name }), run: () => api.post(`/api/users/${m.id}/move`, { room_id: r.id }).catch((er) => toast(errText(er), 'error')) }));
+      menu(e.clientX, e.clientY, list);
+    } });
+  }
   if (other && can('manage_users') && outranks(m)) {
     const assignable = S.roles.filter((r) => (r.position < S.me.position || S.me.position >= 100) && r.id !== m.role_id);
     if (assignable.length) items.push('-');
@@ -412,6 +429,17 @@ function userMenu(e, m) {
   if (items.length) menu(e.clientX, e.clientY, items);
 }
 
+/** Rooms reserved for a rank are shown to everybody but only open for that rank (and room managers). */
+const mayEnter = (r) => !r.min_position || r.min_position <= S.me.position || can('manage_rooms');
+function treeOrder() {
+  const sorted = S.rooms.slice().sort((a, b) => a.position - b.position || a.id - b.id);
+  const ids = new Set(sorted.map((r) => r.id)), kids = new Map(), out = [];
+  for (const r of sorted) { const p = r.parent_id != null && ids.has(r.parent_id) ? r.parent_id : 0; if (!kids.has(p)) kids.set(p, []); kids.get(p).push(r); }
+  const walk = (p) => { for (const r of kids.get(p) || []) { out.push(r); walk(r.id); } };
+  walk(0);
+  return out;
+}
+
 function renderTree() {
   if (!R) return;
   const sorted = S.rooms.slice().sort((a, b) => a.position - b.position || a.id - b.id);
@@ -423,10 +451,11 @@ function renderTree() {
     for (const r of kids.get(parent) || []) {
       const here = S.voiceRoom === r.id;
       const unread = S.unread[`r:${r.id}`] || 0;
-      box.append(h('div', { class: `room ${S.chat.kind === 'room' && S.chat.id === r.id ? 'sel' : ''} ${here ? 'here' : ''}`, style: { paddingLeft: `${8 + depth * 16}px` },
+      const reserved = !mayEnter(r);
+      box.append(h('div', { class: `room ${S.chat.kind === 'room' && S.chat.id === r.id ? 'sel' : ''} ${here ? 'here' : ''} ${reserved ? 'reserved' : ''}`, title: reserved ? t('room_restricted_hint') : '', style: { paddingLeft: `${8 + depth * 16}px` },
         onclick: () => openChat({ kind: 'room', id: r.id }), ondblclick: () => joinRoom(r),
         oncontextmenu: (e) => { e.preventDefault(); roomMenu(e, r); } },
-        icon(r.has_password ? 'lock' : 'hash', 15), h('span.nm', { title: r.topic || r.name }, r.name),
+        icon(r.has_password || reserved ? 'lock' : 'hash', 15), h('span.nm', { title: r.topic || r.name }, r.name),
         unread > 0 && h('span.badge-unread', null, unread),
         r.voice_count > 0 && h('span.cnt', null, r.max_users ? `${r.voice_count}/${r.max_users}` : r.voice_count),
         h('button.icon-btn.join', { title: t('join_voice'), onclick: (e) => { e.stopPropagation(); joinRoom(r); } }, icon('volume', 15))));

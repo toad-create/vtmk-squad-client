@@ -56,7 +56,8 @@ export function openSettings() {
         toggleRow(t('auto_gain'), st.autoGainControl, (v) => { st.autoGainControl = v; saveSettings(); }),
         toggleRow(t('notifications'), st.notifications, (v) => { st.notifications = v; saveSettings(); }),
         toggleRow(t('sound_cues'), st.soundCues, (v) => { st.soundCues = v; saveSettings(); }),
-        toggleRow(t('speak_names'), st.speakNames, (v) => { st.speakNames = v; saveSettings(); })));
+        toggleRow(t('speak_names'), st.speakNames, (v) => { st.speakNames = v; saveSettings(); }),
+        toggleRow(t('auto_join'), st.autoJoin, (v) => { st.autoJoin = v; saveSettings(); })));
 
     const oldPw = h('input.field', { type: 'password', placeholder: t('old_password') }), newPw = h('input.field', { type: 'password', placeholder: t('new_password') }), msg = h('p.err');
     body.append(h('label.lbl', null, t('change_password')), oldPw, h('div', { style: { height: '6px' } }), newPw, msg,
@@ -86,16 +87,18 @@ export function openRoomDialog(room) {
     const pw = h('input.field', { type: 'password', placeholder: room?.has_password ? '••••••••' : '' }), max = h('input.field', { type: 'number', min: 0, value: room?.max_users || 0 });
     const err = h('p.err');
     let removePw = false;
+    const ranks = S.roles.slice().sort((a, b) => a.position - b.position);
+    const rank = select([[0, t('rank_anyone')], ...ranks.map((r) => [r.position, t('rank_and_above', { role: roleLabel(r.name) })])], room?.min_position || 0, () => {});
     body.append(h('label.lbl', null, t('room_name')), name, h('label.lbl', null, t('topic')), topic, h('label.lbl', null, t('parent_room')), parent,
       h('label.lbl', null, t('room_password')), pw);
     if (room?.has_password) body.append(toggleRow(`${t('delete')}: ${t('room_password')}`, false, (v) => { removePw = v; }));
-    body.append(h('label.lbl', null, t('max_users')), max, err,
+    body.append(h('label.lbl', null, t('max_users')), max, h('label.lbl', null, t('room_rank')), rank, err,
       h('div.row-end', null,
         room && h('button.btn.danger', { onclick: async () => { if (await confirmBox(t('confirm_delete_room', { name: room.name }), t('delete'))) { try { await api.del(`/api/rooms/${room.id}`); close(); } catch (e) { err.textContent = errText(e); } } } }, t('delete')),
         h('span', { style: { flex: 1 } }),
         h('button.btn', { onclick: close }, t('cancel')),
         h('button.btn.primary', { onclick: async () => {
-          const payload = { name: name.value, topic: topic.value, parent_id: parent.value === '' ? null : Number(parent.value), max_users: Number(max.value) || 0 };
+          const payload = { name: name.value, topic: topic.value, parent_id: parent.value === '' ? null : Number(parent.value), max_users: Number(max.value) || 0, min_position: Number(rank.value) || 0 };
           if (pw.value) payload.password = pw.value; else if (removePw) payload.password = '';
           try { if (room) await api.patch(`/api/rooms/${room.id}`, payload); else await api.post('/api/rooms', payload); close(); } catch (e) { err.textContent = errText(e); }
         } }, t('save'))));

@@ -206,3 +206,5 @@ body { background: radial-gradient(1100px 520px at 18% -8%, #10263d 0%, transpar
 @keyframes slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 2px #0c131d, 0 0 0 4px var(--ok), 0 0 10px #34d39955; } 50% { box-shadow: 0 0 0 2px #0c131d, 0 0 0 4px var(--ok), 0 0 18px #34d399aa; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.room.reserved { opacity: .55; } .room.reserved .nm { font-style: italic; }

@@ -35,3 +35,14 @@ A telepítő **nincs kódaláírva**, ezért a Windows SmartScreen az első ind�
 - A nyomd-és-beszélj gomb csak akkor működik, ha az alkalmazás ablaka aktív (globális billentyűfigyeléshez natív modul kell).
 - A hang-, kamera- és képernyőmegosztás a LiveKit szerveren át megy: helyi próba nélküle csak a chat és a fájlküldés működik.
 - Nincs automatikus frissítés.
+
+## Digitális aláírás (Windows 10/11, SmartScreen)
+
+Aláíratlan telepítőre a Windows "A Windows megvédte a számítógépét" (SmartScreen) üzenetet mutatja. Aláírással ez megszűnik. A `windows.yml` automatikusan aláír, ha a repo **Settings → Secrets and variables → Actions → Secrets** alatt megvannak a titkok:
+
+**A) Azure Artifact Signing (régi nevén Trusted Signing) – ajánlott, ~10 USD/hó, nincs fájl/hardverkulcs**
+`AZURE_SIGN_ENDPOINT` (pl. `https://weu.codesigning.azure.net`), `AZURE_SIGN_ACCOUNT`, `AZURE_SIGN_PROFILE`, `AZURE_SIGN_PUBLISHER` (a tanúsítvány CN-je), `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`.
+
+**B) Tanúsítványfájl (.pfx)**: `WIN_CSC_LINK` (a pfx base64-ben), `WIN_CSC_KEY_PASSWORD`.
+
+Ha egyik sincs megadva, aláíratlan telepítő készül (működik, de figyelmeztet).

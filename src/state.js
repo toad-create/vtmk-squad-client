@@ -5,7 +5,7 @@ export const api = new Api();
 export const vtmk = (typeof window !== 'undefined' && window.vtmk) || {};
 
 const DEFAULTS = { mode: 'voice', pttKey: 'F2', inputDeviceId: '', outputDeviceId: '', cameraDeviceId: '', volume: 1,
-  userVolumes: {}, echoCancellation: true, noiseSuppression: true, autoGainControl: true, notifications: true, soundCues: true, speakNames: true, server: '', login: '' };
+  userVolumes: {}, echoCancellation: true, noiseSuppression: true, autoGainControl: true, notifications: true, soundCues: true, autoJoin: true, speakNames: true, server: '', login: '' };
 
 function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('vtmk.settings') || '{}') }; } catch { return { ...DEFAULTS }; }
@@ -28,7 +28,7 @@ export const memberById = (id) => S.members.find((m) => m.id === id);
 export const roomById = (id) => S.rooms.find((r) => r.id === id);
 
 const CODE_TEXT = { bad_credentials: 'bad_credentials', name_taken: 'name_taken', email_taken: 'email_taken', registration_closed: 'registration_closed',
-  invite_required: 'invite_required', too_many_attempts: 'too_many_attempts', license_user_limit: 'license_user_limit', file_too_large: 'file_too_large', room_locked: 'room_locked' };
+  invite_required: 'invite_required', too_many_attempts: 'too_many_attempts', license_user_limit: 'license_user_limit', file_too_large: 'file_too_large', room_locked: 'room_locked', room_restricted: 'room_restricted' };
 
 /** A readable, translated message for an API error. */
 export function errText(e) {
