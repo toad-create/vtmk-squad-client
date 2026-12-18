@@ -54,7 +54,9 @@ export function openSettings() {
         toggleRow(t('echo_cancel'), st.echoCancellation, (v) => { st.echoCancellation = v; saveSettings(); }),
         toggleRow(t('noise_suppress'), st.noiseSuppression, (v) => { st.noiseSuppression = v; saveSettings(); }),
         toggleRow(t('auto_gain'), st.autoGainControl, (v) => { st.autoGainControl = v; saveSettings(); }),
-        toggleRow(t('notifications'), st.notifications, (v) => { st.notifications = v; saveSettings(); })));
+        toggleRow(t('notifications'), st.notifications, (v) => { st.notifications = v; saveSettings(); }),
+        toggleRow(t('sound_cues'), st.soundCues, (v) => { st.soundCues = v; saveSettings(); }),
+        toggleRow(t('speak_names'), st.speakNames, (v) => { st.speakNames = v; saveSettings(); })));
 
     const oldPw = h('input.field', { type: 'password', placeholder: t('old_password') }), newPw = h('input.field', { type: 'password', placeholder: t('new_password') }), msg = h('p.err');
     body.append(h('label.lbl', null, t('change_password')), oldPw, h('div', { style: { height: '6px' } }), newPw, msg,

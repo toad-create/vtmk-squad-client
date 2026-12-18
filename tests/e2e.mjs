@@ -67,6 +67,7 @@ const errors = [];
 async function newUser(name) {
   const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 800 }, permissions: ['microphone', 'camera', 'notifications'] });
   const page = await ctx.newPage();
+  await page.addInitScript(() => { window.__spoken = []; try { window.speechSynthesis.speak = (u) => { window.__spoken.push(u.text); }; } catch { /* no speech engine */ } });
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/17880|WebSocket|ERR_CONNECTION|Failed to load resource/i.test(m.text())) errors.push(`${name} console: ${m.text()}`); });
   await page.goto('http://127.0.0.1:18102/');
@@ -120,6 +121,8 @@ try {
   ok(await anna.locator('button[title="Manage"]').count() === 0, 'a member has no admin button');
   await boss.waitForSelector('.urow:has-text("Anna")');
   ok((await boss.locator('.status').innerText()).includes('Online: 2/2'), 'the owner sees Online: 2/2 live');
+  await boss.waitForFunction(() => window.__spoken.includes('Anna connected'), null, { timeout: 5000 });
+  ok(true, 'when somebody connects, the name is announced');
 
   console.log('chat');
   await boss.fill('.composer textarea', 'Hello Anna https://example.com/page');
@@ -181,6 +184,7 @@ try {
   await anna.press('.composer textarea', 'Enter');
   await boss.waitForSelector('.lcard .play', { timeout: 8000 });
   ok(true, 'a YouTube link gets a card with a play thumbnail');
+  await boss.waitForTimeout(700);
   await boss.screenshot({ path: join(out, '3-previews.png') });
 
   console.log('member menu: volume, mute, roles');
@@ -254,6 +258,11 @@ try {
   await boss.keyboard.press('Escape');
 
   console.log('main view');
+  await boss.screenshot({ path: join(out, '2a-before-leave.png') });
+  await anna.close();
+  await boss.waitForFunction(() => window.__spoken.some((x) => /^Anna (kilépett|disconnected|ist offline)$/.test(x)), null, { timeout: 15000 });
+  ok(true, 'when somebody leaves, the name is announced');
+  await boss.fill('.composer textarea', 'bye'); await boss.press('.composer textarea', 'Enter');
   await boss.click('.room:has-text("Lobby")');
   await boss.waitForTimeout(400);
   await boss.screenshot({ path: join(out, '2-main.png') });

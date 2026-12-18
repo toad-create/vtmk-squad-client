@@ -2,6 +2,7 @@ import { h, clear, fill, add, $, icon, toast, modal, promptBox, confirmBox, menu
 import { t, setLang, detectLang, roleLabel } from './i18n.js';
 import { Live } from './api.js';
 import { Voice } from './voice.js';
+import { cue } from './sounds.js';
 import { S, A, api, vtmk, saveSettings, can, roleOf, memberById, roomById, errText } from './state.js';
 import { openSettings, openAdmin, openRoomDialog, openSourcePicker } from './dialogs.js';
 
@@ -263,6 +264,8 @@ function onEvent(ev) {
     case 'hello': applyState(ev.state); renderAll(); reloadCurrentChat(); break;
     case 'presence': {
       const roleChanged = S.me && ev.member.id === S.me.id && S.me.role_id !== ev.member.role_id;
+      const before = S.members.find((x) => x.id === ev.member.id);
+      if (S.me && ev.member.id !== S.me.id) announce(before, ev.member);
       upsert(S.members, ev.member); renderTree(); renderTop(); renderStatus();
       if (roleChanged) A.refreshState().catch(() => {}); // my own permissions changed (e.g. appointed moderator)
       break;
@@ -343,6 +346,17 @@ function badge(member) {
   const role = roleOf(member);
   if (!role || role.name === 'Member') return null;
   return h('span.rbadge', { style: { color: role.color, borderColor: role.color } }, roleLabel(role.name));
+}
+
+/** Sound cues when somebody comes online / goes offline, or enters / leaves my voice room. */
+function announce(before, m) {
+  if (!before) { if (m.online) cue('join', m.name); return; }
+  if (!before.online && m.online) cue('join', m.name);
+  else if (before.online && !m.online) cue('leave', m.name);
+  if (S.voiceRoom) {
+    if (m.voice_room === S.voiceRoom && before.voice_room !== S.voiceRoom) cue('room_join');
+    else if (before.voice_room === S.voiceRoom && m.voice_room !== S.voiceRoom) cue('room_leave');
+  }
 }
 
 function userRow(m, { inRoom }) {
@@ -544,7 +558,7 @@ function addMessage(m, fromLive) {
   if (entry) { if (entry.list.some((x) => x.id === m.id)) return; entry.list.push(m); entry.list.sort((a, b) => a.id - b.id); }
   const mine = m.user_id === S.me.id;
   const viewing = keyOf(S.chat) === key;
-  if (viewing) syncMsgs(true);
+  if (viewing) { syncMsgs(true); if (fromLive) msgEls.get(m.id)?.classList.add('fresh'); }
   if (fromLive && !mine && (!viewing || document.hidden || !document.hasFocus())) {
     if (!viewing) { S.unread[key] = (S.unread[key] || 0) + 1; renderTree(); }
     if (m.room_id == null || viewing) notify(m);
